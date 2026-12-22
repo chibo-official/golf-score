@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>関空ゴルフ 4人対抗</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="ゴルフのラウンド中にスマホで使うスコア集計アプリの試作。4人のホールごとのペア対抗、ニアピン、OB・バンカー・池・3パットの罰金ポイントを記録し、順位を自動集計する。緑を基調にした大きなボタンの画面。">
+<style>
+:root{--bg:#f2f4ef;--card:#fff;--ink:#17231c;--sub:#647067;--line:#dde3da;--g:#1c6b45;--gs:#e4f1e9;--a:#b4531a;--as:#fbeee4;--r:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#111613;--card:#1b221e;--ink:#eef3ef;--sub:#9aa79e;--line:#2e3831;--g:#4fbf87;--gs:#1e3a2c;--a:#f0a064;--as:#3a2a1d;--r:#ff8a80}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Hiragino Sans",sans-serif;padding:0 12px calc(84px + env(safe-area-inset-bottom));max-width:520px;margin:auto}
+button,input,select{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;cursor:pointer}
+button.on{background:var(--g);border-color:var(--g);color:var(--card);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+h2{font-size:14px;margin-bottom:8px}.sub{color:var(--sub);font-size:12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:10px 0 2px}header b{font-size:16px}
+#strip{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:8px}
+#strip button{min-height:34px;border-radius:8px;font-size:13px;padding:0}
+#strip .done{background:var(--gs)}#strip .cur{outline:3px solid var(--g);font-weight:700}
+.hh{display:flex;align-items:center;gap:8px}.hh .n{font-size:30px;font-weight:800;flex:1;line-height:1.2}
+.hh button{width:52px}
+.pairs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pairs button{font-size:12px;padding:6px 2px;line-height:1.35}
+.pl{border-top:1px solid var(--line);padding:10px 0}.pl:first-of-type{border-top:0}
+.top{display:flex;align-items:center;gap:8px}.top .nm{flex:1;font-weight:700;font-size:16px}
+.tag{font-size:11px;border-radius:5px;padding:1px 6px;margin-right:6px;background:var(--gs);color:var(--g)}
+.tag.b{background:var(--as);color:var(--a)}
+.st button{width:48px;font-size:22px}.st{display:flex;align-items:center;gap:4px}
+.st span{width:40px;text-align:center;font-size:26px;font-weight:800}.st span.un{color:var(--sub);opacity:.55}
+.pen{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.pen button{font-size:12px;min-height:40px;padding:0}.pen .has{background:var(--as);border-color:var(--a);color:var(--a);font-weight:700}
+.near{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.near button{font-size:13px;padding:0}
+.big{width:100%;margin-top:10px;min-height:52px;font-size:16px}
+.msg{text-align:center;font-weight:700;margin-top:8px;color:var(--g)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:6px 3px;text-align:right}th:first-child,td:first-child{text-align:left}
+.plus{color:var(--g);font-weight:700}.minus{color:var(--r);font-weight:700}
+.rank{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.rank .v{margin-left:auto;font-size:24px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.row input[type=text],.row input[type=number],.row select{width:150px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px}
+.row input[type=checkbox]{width:24px;height:24px;accent-color:var(--g)}
+</style>
+<header><b>⛳ 関西空港ゴルフ倶楽部</b><div class="sub">4人対抗スコア(試作版) <span id="net"></span></div></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const PAR=[4,4,5,3,4,3,4,4,5,4,3,4,5,3,4,4,5,4];
+const HDCP=[1,13,5,17,9,7,11,3,15,18,16,2,6,12,8,4,14,10];
+const YD={Blue:[408,319,531,159,334,199,278,325,494,318,179,407,524,155,347,391,480,364],White:[350,280,490,147,317,182,244,300,472,293,153,381,480,139,305,330,465,338],Red:[309,260,408,132,258,164,230,206,400,264,124,290,377,113,230,307,358,235]};
+const PN=['OB','バンカー','池ポチャ','3パット'];
+const KEY='kanku-golf-v2';
+const fresh=()=>({v:2,names:['プレーヤー1','プレーヤー2','プレーヤー3','プレーヤー4'],tee:'White',start:0,cfg:{match:100,near:500,pen:[100,100,100,100],carry:true,second:false},tab:'hole',h:0,holes:PAR.map((_,i)=>({pair:i%3,s:[null,null,null,null],done:false,near:null,p:[0,1,2,3].map(()=>[0,0,0,0])}))});
+let S,armed=false,note='',queue=[],busy=false,net='';
+const AK='kanku-golf-api';
+const idOf=t=>(String(t).match(/^https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+|macros)\/s\/([\w-]+)\/exec/)||[])[1];
+let sid=(location.hash.match(/^#s=([\w-]+)$/)||[])[1];
+try{sid?localStorage.setItem(AK,sid):sid=localStorage.getItem(AK)}catch(e){}
+const GAS=!!sid;
+const SHARED=['v','names','tee','start','cfg','holes'];
+const shared=o=>Object.fromEntries(SHARED.map(k=>[k,o[k]]));
+function apply(T,[path,val]){
+  if(path==='reset'){Object.assign(T,JSON.parse(JSON.stringify(val)));return}
+  if(path==='done'){const H=T.holes[val[0]];H.s=H.s.map(v=>v??val[1]);H.done=true;return}
+  const k=path.split('.'),last=k.pop();k.reduce((o,x)=>o[x],T)[last]=val;
+}
+function put(path,val){apply(S,[path,val]);if(GAS)queue.push([path,val])}
+function sync(){
+  if(!GAS||busy)return;
+  busy=true;const n=queue.length;
+  fetch(`https://script.google.com/macros/s/${sid}/exec`,{method:'POST',body:JSON.stringify({ops:queue.slice(0,n),init:shared(S)})})
+    .then(r=>r.json()).then(R=>{busy=false;queue.splice(0,n);const before=JSON.stringify(shared(S))+net;
+      Object.assign(S,R);queue.forEach(o=>apply(S,o));net='共有中';
+      const f=document.activeElement;
+      if(before!==JSON.stringify(shared(S))+net&&!(f&&/INPUT|SELECT/.test(f.tagName)))draw();
+      if(queue.length)sync()})
+    .catch(()=>{busy=false;net='通信エラー(自動で再送します)';draw()});
+}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const teams=k=>[[0,k+1],[1,2,3].filter(x=>x!==k+1)];
+const order=()=>PAR.map((_,i)=>(i+S.start)%18);
+const sgn=v=>`<span class="${v>0?'plus':v<0?'minus':''}">${v>0?'+':''}${v}</span>`;
+
+function calc(){
+  const z=()=>[0,0,0,0];
+  const R={match:z(),near:z(),pen:z(),cnt:[z(),z(),z(),z()],win:z(),lose:z(),str:z(),par:z(),res:[]};
+  let mc=0,nc=0;
+  for(const i of order()){
+    const H=S.holes[i];
+    H.p.forEach((c,p)=>c.forEach((n,k)=>{R.cnt[p][k]+=n;R.pen[p]+=n*S.cfg.pen[k]}));
+    if(!H.done)continue;
+    H.s.forEach((v,p)=>{R.str[p]+=v;R.par[p]+=PAR[i]});
+    const T=teams(H.pair),a=T[0].map(p=>H.s[p]).sort((x,y)=>x-y),b=T[1].map(p=>H.s[p]).sort((x,y)=>x-y);
+    let d=a[0]-b[0];if(!d&&S.cfg.second)d=a[1]-b[1];
+    if(d){const w=d<0?0:1,pt=S.cfg.match*(1+mc);
+      T[w].forEach(p=>{R.match[p]+=pt;R.win[p]++});T[1-w].forEach(p=>{R.match[p]-=pt;R.lose[p]++});
+      R.res[i]={w,pt};mc=0}
+    else{R.res[i]={w:null};if(S.cfg.carry)mc++}
+    if(PAR[i]===3){
+      if(H.near>=0&&H.near!==null){const pt=S.cfg.near*(1+nc);for(let p=0;p<4;p++)R.near[p]+=p===H.near?pt*3:-pt;nc=0}
+      else if(S.cfg.carry)nc++}
+  }
+  R.total=R.match.map((v,p)=>v+R.near[p]-R.pen[p]);
+  R.mc=mc;R.nc=nc;return R;
+}
+
+function holeView(){
+  const i=S.h,H=S.holes[i],R=calc(),N=S.names.map(esc),T=teams(H.pair),res=R.res[i];
+  const base=S.start===9?[...Array(18).keys()].map(x=>(x+9)%18):[...Array(18).keys()];
+  let h=`<div id="strip">${base.map(x=>`<button data-go="${x}" class="${S.holes[x].done?'done':''} ${x===i?'cur':''}">${x+1}</button>`).join('')}</div>
+  <div class="card"><div class="hh"><button data-step="-1" aria-label="前のホール">◀</button><div class="n">${i+1}H <small style="font-size:16px">Par ${PAR[i]}</small><div class="sub">${S.tee} ${YD[S.tee][i]}yd ・ HDCP ${HDCP[i]}</div></div><button data-step="1" aria-label="次のホール">▶</button></div></div>
+  <div class="card"><h2>このホールのペア</h2><div class="pairs">${[0,1,2].map(k=>{const t=teams(k);return`<button data-pair="${k}" class="${H.pair===k?'on':''}">${N[t[0][0]]}・${N[t[0][1]]}<br>vs<br>${N[t[1][0]]}・${N[t[1][1]]}</button>`}).join('')}</div></div>
+  <div class="card"><h2>スコアと罰金</h2>`;
+  for(const p of [...T[0],...T[1]]){
+    const a=T[0].includes(p),v=H.s[p];
+    h+=`<div class="pl"><div class="top"><div class="nm"><span class="tag ${a?'':'b'}">${a?'A':'B'}組</span>${N[p]}</div><div class="st"><button data-sc="${p},-1" aria-label="${N[p]} 1打減らす">−</button><span class="${v===null?'un':''}">${v??PAR[i]}</span><button data-sc="${p},1" aria-label="${N[p]} 1打増やす">＋</button></div></div>
+    <div class="pen">${PN.map((n,k)=>`<button data-pen="${p},${k}" class="${H.p[p][k]?'has':''}">${n}${H.p[p][k]?' ×'+H.p[p][k]:''}</button>`).join('')}</div></div>`;
+  }
+  h+=`<div class="sub">罰金はタップで回数が増え、4回の次は0に戻ります。</div></div>`;
+  if(PAR[i]===3)h+=`<div class="card"><h2>🎯 ニアピン</h2><div class="near">${N.map((n,p)=>`<button data-near="${p}" class="${H.near===p?'on':''}">${n}</button>`).join('')}<button data-near="-1" class="${H.near===-1?'on':''}">なし</button></div></div>`;
+  h+=`<button class="big on" data-done="1">${H.done?'次のホールへ ▶':'このホールを確定'}</button>`;
+  if(res)h+=`<div class="msg">${res.w===null?'引き分け'+(S.cfg.carry?'(持ち越し)':''):`${res.w?'B':'A'}組の勝ち(${T[res.w].map(p=>N[p]).join('・')}) 各+${res.pt}pt`}</div>`;
+  return h;
+}
+
+function sumView(){
+  const R=calc(),N=S.names.map(esc),n=S.holes.filter(x=>x.done).length;
+  const rank=[0,1,2,3].sort((a,b)=>R.total[b]-R.total[a]);
+  let h=`<div class="card"><h2>順位(${n}/18ホール確定)</h2>${rank.map(p=>`<div class="rank"><b>${1+R.total.filter(v=>v>R.total[p]).length}位</b><div><b>${N[p]}</b><div class="sub">${R.win[p]}勝${R.lose[p]}敗${n-R.win[p]-R.lose[p]}分</div></div><div class="v">${sgn(R.total[p])}</div></div>`).join('')}
+  <div class="sub">持ち越し中:ペア戦 ${R.mc} / ニアピン ${R.nc}</div></div>`;
+  const tr=(l,f)=>`<tr><td>${l}</td>${[0,1,2,3].map(p=>`<td>${f(p)}</td>`).join('')}</tr>`;
+  const head=`<tr><th></th>${N.map(x=>`<th>${x}</th>`).join('')}</tr>`;
+  h+=`<div class="card"><h2>内訳</h2><table>${head}${tr('打数',p=>R.str[p]||'-')}${tr('対パー',p=>n?sgn(R.str[p]-R.par[p]):'-')}${tr('ペア戦',p=>sgn(R.match[p]))}${tr('ニアピン',p=>sgn(R.near[p]))}${PN.map((l,k)=>tr(l+'(回)',p=>R.cnt[p][k])).join('')}${tr('罰金',p=>sgn(-R.pen[p]))}</table>
+  <div class="row"><b>罰金プール</b><b>${R.pen.reduce((a,b)=>a+b,0)}pt</b></div></div>
+  <div class="card"><h2>スコアカード</h2><table>${head}${order().map(i=>`<tr><td>${i+1}H(${PAR[i]})</td>${S.holes[i].s.map(v=>`<td>${S.holes[i].done?v:'-'}</td>`).join('')}</tr>`).join('')}</table></div>
+  <button class="big" data-copy="1">結果をコピー(LINE WORKSに貼り付け)</button><div class="msg">${note}</div>`;
+  return h;
+}
+
+function setView(){
+  const c=S.cfg,num=(l,k,v)=>`<label class="row">${l}<input type="number" min="0" inputmode="numeric" data-set="${k}" value="${v}"></label>`;
+  return`<div class="card"><h2>メンバー</h2>${S.names.map((n,p)=>`<label class="row">プレーヤー${p+1}<input type="text" data-set="name${p}" value="${esc(n)}"></label>`).join('')}
+  <label class="row">ティー<select data-set="tee">${Object.keys(YD).map(t=>`<option ${t===S.tee?'selected':''}>${t}</option>`).join('')}</select></label>
+  <label class="row">スタート<select data-set="start"><option value="0" ${S.start?'':'selected'}>OUT(1番)</option><option value="9" ${S.start?'selected':''}>IN(10番)</option></select></label></div>
+  <div class="card"><h2>ポイント</h2>${num('ペア戦(1人あたり)','match',c.match)}${num('ニアピン(1人から)','near',c.near)}${PN.map((n,k)=>num(n+'(1回)','pen'+k,c.pen[k])).join('')}
+  <label class="row">引き分けは持ち越し<input type="checkbox" data-set="carry" ${c.carry?'checked':''}></label>
+  <label class="row">同点なら2人目で勝負<input type="checkbox" data-set="second" ${c.second?'checked':''}></label></div>
+  <div class="card"><h2>4人で共有</h2>${GAS?'<div class="sub">共有中です。下のボタンで招待リンクをコピーして送ってください。</div><button class="big" data-invite="1">招待リンクをコピー</button>':'<div class="sub">GASのウェブアプリURL(/execで終わるもの)を貼り付けると共有が始まります。</div><label class="row">URL<input type="text" data-set="api"></label>'}<div class="msg">${note}</div></div>
+  <button class="big" data-reset="1" style="color:var(--r)">${armed?'もう一度押すと全データを消去':'ラウンドをリセット'}</button>`;
+}
+
+function draw(){
+  document.getElementById('app').innerHTML={hole:holeView,sum:sumView,set:setView}[S.tab]();
+  document.getElementById('nav').innerHTML=[['hole','ホール'],['sum','集計'],['set','設定']].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('');
+  document.getElementById('net').textContent=net;
+  save();
+}
+
+function text(){
+  const R=calc();
+  return'⛳関西空港ゴルフ倶楽部 結果\n'+[0,1,2,3].sort((a,b)=>R.total[b]-R.total[a]).map(p=>`${S.names[p]}:${R.total[p]}pt(${R.str[p]}打/ペア${R.match[p]}・ニアピン${R.near[p]}・罰金${R.pen[p]})`).join('\n');
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const d=b.dataset,H=S.holes[S.h],go=x=>{S.h=x;scrollTo(0,0)};
+  if(!d.reset)armed=false;
+  note='';
+  if(d.tab){S.tab=d.tab;scrollTo(0,0)}
+  else if(d.go)go(+d.go);
+  else if(d.step)go((S.h+ +d.step+18)%18);
+  else if(d.pair)put(`holes.${S.h}.pair`,+d.pair);
+  else if(d.sc){const[p,v]=d.sc.split(',').map(Number);put(`holes.${S.h}.s.${p}`,Math.max(1,(H.s[p]??PAR[S.h])+v))}
+  else if(d.pen){const[p,k]=d.pen.split(',').map(Number);put(`holes.${S.h}.p.${p}.${k}`,(H.p[p][k]+1)%5)}
+  else if(d.near)put(`holes.${S.h}.near`,H.near===+d.near?null:+d.near);
+  else if(d.done){if(H.done){if(S.h===(S.start+17)%18){S.tab='sum';scrollTo(0,0)}else go((S.h+1)%18)}else put('done',[S.h,PAR[S.h]])}
+  else if(d.reset){if(armed){const{names,tee,start,cfg}=S;put('reset',shared(Object.assign(fresh(),{names,tee,start,cfg})));S.h=start;armed=false}else armed=true}
+  else if(d.invite){const u=location.origin+location.pathname+'#s='+sid,ok=m=>{note=m;draw()};try{navigator.clipboard.writeText(u).then(()=>ok('コピーしました'),()=>ok(u))}catch(x){ok(u)}return}
+  else if(d.copy){const ok=()=>{note='コピーしました';draw()},ng=()=>{note='コピーできませんでした';draw()};try{navigator.clipboard.writeText(text()).then(ok,ng)}catch(x){ng()}return}
+  draw();sync();
+});
+document.addEventListener('change',e=>{
+  const k=e.target.dataset.set;if(!k)return;
+  const v=e.target.value,n=Math.max(0,Number(v)||0);
+  if(k==='api'){const id=idOf(v.trim());if(id){try{localStorage.setItem(AK,id)}catch(x){}location.hash='s='+id;location.reload()}else{note='URLを確認してください';draw()}return}
+  if(k.startsWith('name'))put('names.'+k[4],v.trim()||'P'+(+k[4]+1));
+  else if(k==='tee')put('tee',v);
+  else if(k==='start'){put('start',+v);S.h=+v}
+  else if(k==='carry'||k==='second')put('cfg.'+k,e.target.checked);
+  else if(k.startsWith('pen'))put('cfg.pen.'+k[3],n);
+  else put('cfg.'+k,n);
+  draw();sync();
+});
+
+function boot(d){
+  S=d&&d.v===2?d:null;
+  if(!S)try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(!S||S.v!==2)S=fresh();
+  if(GAS)net='接続中…';
+  draw();
+  if(GAS){sync();setInterval(sync,5000)}
+}
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+</script>
+</body>
+</html>
