@@ -34,8 +34,12 @@ header{padding:10px 0 2px}header b{font-size:16px}
 .tag.b{background:var(--as);color:var(--a)}
 .st button{width:48px;font-size:22px}.st{display:flex;align-items:center;gap:4px}
 .st span{width:40px;text-align:center;font-size:26px;font-weight:800}.st span.un{color:var(--sub);opacity:.55}
-.pen{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
-.pen button{font-size:12px;min-height:40px;padding:0}.pen .has{background:var(--as);border-color:var(--a);color:var(--a);font-weight:700}
+.pen{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.pc{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:10px;padding:3px 3px 3px 6px}
+.pc span{flex:1;font-size:12px;white-space:nowrap}.pc button{width:40px;min-height:40px;font-size:20px;padding:0}
+.pc b{width:20px;text-align:center;font-size:18px}
+.pc.has{background:var(--as);border-color:var(--a);color:var(--a)}
+@media(max-width:359px){.pen{grid-template-columns:1fr}}
 .near{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.near button{font-size:13px;padding:0}
 .big{width:100%;margin-top:10px;min-height:52px;font-size:16px}
 .msg{text-align:center;font-weight:700;margin-top:8px;color:var(--g)}
@@ -124,9 +128,9 @@ function holeView(){
   for(const p of [...T[0],...T[1]]){
     const a=T[0].includes(p),v=H.s[p];
     h+=`<div class="pl"><div class="top"><div class="nm"><span class="tag ${a?'':'b'}">${a?'A':'B'}組</span>${N[p]}</div><div class="st"><button data-sc="${p},-1" aria-label="${N[p]} 1打減らす">−</button><span class="${v===null?'un':''}">${v??PAR[i]}</span><button data-sc="${p},1" aria-label="${N[p]} 1打増やす">＋</button></div></div>
-    <div class="pen">${PN.map((n,k)=>`<button data-pen="${p},${k}" class="${H.p[p][k]?'has':''}">${n}${H.p[p][k]?' ×'+H.p[p][k]:''}</button>`).join('')}</div></div>`;
+    <div class="pen">${PN.map((n,k)=>{const c=H.p[p][k];return`<div class="pc ${c?'has':''}"><span>${n}</span><button data-pen="${p},${k},-1" aria-label="${N[p]} ${n}を減らす">−</button><b>${c}</b><button data-pen="${p},${k},1" aria-label="${N[p]} ${n}を増やす">＋</button></div>`}).join('')}</div></div>`;
   }
-  h+=`<div class="sub">罰金はタップで回数が増え、4回の次は0に戻ります。</div></div>`;
+  h+=`</div>`;
   if(PAR[i]===3)h+=`<div class="card"><h2>🎯 ニアピン</h2><div class="near">${N.map((n,p)=>`<button data-near="${p}" class="${H.near===p?'on':''}">${n}</button>`).join('')}<button data-near="-1" class="${H.near===-1?'on':''}">なし</button></div></div>`;
   h+=`<button class="big on" data-done="1">${H.done?'次のホールへ ▶':'このホールを確定'}</button>`;
   if(res)h+=`<div class="msg">${res.w===null?'引き分け'+(S.cfg.carry?'(持ち越し)':''):`${res.w?'B':'A'}組の勝ち(${T[res.w].map(p=>N[p]).join('・')}) 各+${res.pt}pt`}</div>`;
@@ -181,7 +185,7 @@ document.addEventListener('click',e=>{
   else if(d.step)go((S.h+ +d.step+18)%18);
   else if(d.pair)put(`holes.${S.h}.pair`,+d.pair);
   else if(d.sc){const[p,v]=d.sc.split(',').map(Number);put(`holes.${S.h}.s.${p}`,Math.max(1,(H.s[p]??PAR[S.h])+v))}
-  else if(d.pen){const[p,k]=d.pen.split(',').map(Number);put(`holes.${S.h}.p.${p}.${k}`,(H.p[p][k]+1)%5)}
+  else if(d.pen){const[p,k,v]=d.pen.split(',').map(Number);put(`holes.${S.h}.p.${p}.${k}`,Math.max(0,H.p[p][k]+v))}
   else if(d.near)put(`holes.${S.h}.near`,H.near===+d.near?null:+d.near);
   else if(d.done){if(H.done){if(S.h===(S.start+17)%18){S.tab='sum';scrollTo(0,0)}else go((S.h+1)%18)}else put('done',[S.h,PAR[S.h]])}
   else if(d.reset){if(armed){const{names,tee,start,cfg}=S;put('reset',shared(Object.assign(fresh(),{names,tee,start,cfg})));S.h=start;armed=false}else armed=true}
