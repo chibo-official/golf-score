@@ -114,8 +114,7 @@ function calc(){
       if(H.near>=0&&H.near!==null){const pt=S.cfg.near*(1+nc);for(let p=0;p<4;p++)R.near[p]+=p===H.near?pt*3:-pt;nc=0}
       else if(S.cfg.carry)nc++}
   }
-  R.pool=R.pen.reduce((a,b)=>a+b,0);R.back=R.pool/4;
-  R.total=R.match.map((v,p)=>v+R.near[p]-R.pen[p]+R.back);
+  R.total=R.match.map((v,p)=>v+R.near[p]-R.pen[p]);
   R.mc=mc;R.nc=nc;return R;
 }
 
@@ -147,14 +146,13 @@ function sumView(){
   const head=`<tr><th></th>${N.map(x=>`<th>${x}</th>`).join('')}</tr>`;
   const table=body=>`<table>${head}${body}</table>`;
   const done=order().filter(i=>S.holes[i].done);
-  const net=p=>R.back-R.pen[p];
+  const net=p=>-R.pen[p];
   h+=`<div class="card"><h2>総合</h2>${table(tr('ペア戦',p=>sgn(R.match[p]))+tr('ニアピン',p=>sgn(R.near[p]))+tr('罰金',p=>sgn(net(p)))+tr('<b>合計</b>',p=>sgn(R.total[p])))}</div>
   <div class="card"><h2>👥 ペア戦の結果</h2>${table(tr('勝',p=>R.win[p])+tr('敗',p=>R.lose[p])+tr('分',p=>n-R.win[p]-R.lose[p])+tr('<b>ポイント</b>',p=>sgn(R.match[p])))}
   <table style="margin-top:10px"><tr><th>ホール</th><th style="text-align:left">勝った組</th><th>各</th></tr>${done.map(i=>{const r=R.res[i];return`<tr><td>${i+1}H</td><td style="text-align:left">${r.w===null?'引き分け':teams(S.holes[i].pair)[r.w].map(p=>N[p]).join('・')}</td><td>${r.w===null?'-':'+'+r.pt}</td></tr>`}).join('')}</table></div>
   <div class="card"><h2>🎯 ニアピンの結果</h2>${table(tr('獲得数',p=>done.filter(i=>PAR[i]===3&&S.holes[i].near===p).length)+tr('<b>ポイント</b>',p=>sgn(R.near[p])))}
   <table style="margin-top:10px"><tr><th>ホール</th><th>獲得者</th></tr>${order().filter(i=>PAR[i]===3).map(i=>{const H=S.holes[i];return`<tr><td>${i+1}H</td><td>${!H.done?'-':H.near>=0&&H.near!==null?N[H.near]:'なし'}</td></tr>`}).join('')}</table></div>
-  <div class="card"><h2>💰 罰金の結果</h2>${table(PN.map((l,k)=>tr(l+'(回)',p=>R.cnt[p][k])).join('')+tr('支払い',p=>sgn(-R.pen[p]))+tr('プール分配',p=>sgn(R.back))+tr('<b>差引</b>',p=>sgn(net(p))))}
-  <div class="row"><b>罰金プール</b><b>${R.pool}pt</b></div><div class="sub">プールは4人に${R.back}ptずつ戻します。</div></div>
+  <div class="card"><h2>💰 罰金の結果</h2>${table(PN.map((l,k)=>tr(l+'(回)',p=>R.cnt[p][k])).join('')+tr('<b>ポイント</b>',p=>sgn(net(p))))}</div>
   <div class="card"><h2>スコアカード</h2><table>${head}${order().map(i=>`<tr><td>${i+1}H(${PAR[i]})</td>${S.holes[i].s.map(v=>`<td>${S.holes[i].done?v:'-'}</td>`).join('')}</tr>`).join('')}${tr('<b>打数</b>',p=>R.str[p]||'-')}${tr('対パー',p=>n?sgn(R.str[p]-R.par[p]):'-')}</table></div>
   <button class="big" data-copy="1">結果をコピー(LINE WORKSに貼り付け)</button><div class="msg">${note}</div>`;
   return h;
@@ -186,7 +184,7 @@ function text(){
     +sec('総合',R.total,p=>`(${R.str[p]}打)`)
     +sec('ペア戦',R.match,p=>`(${R.win[p]}勝${R.lose[p]}敗)`)
     +sec('ニアピン',R.near)
-    +sec('罰金(分配後)',R.pen.map(v=>R.back-v),p=>`(支払い${R.pen[p]}pt)`);
+    +sec('罰金',R.pen.map(v=>0-v));
 }
 
 document.addEventListener('click',e=>{
