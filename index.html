@@ -114,7 +114,8 @@ function calc(){
       if(H.near>=0&&H.near!==null){const pt=S.cfg.near*(1+nc);for(let p=0;p<4;p++)R.near[p]+=p===H.near?pt*3:-pt;nc=0}
       else if(S.cfg.carry)nc++}
   }
-  R.total=R.match.map((v,p)=>v+R.near[p]-R.pen[p]);
+  R.pool=R.pen.reduce((a,b)=>a+b,0);R.back=R.pool/4;
+  R.total=R.match.map((v,p)=>v+R.near[p]-R.pen[p]+R.back);
   R.mc=mc;R.nc=nc;return R;
 }
 
@@ -144,8 +145,8 @@ function sumView(){
   <div class="sub">持ち越し中:ペア戦 ${R.mc} / ニアピン ${R.nc}</div></div>`;
   const tr=(l,f)=>`<tr><td>${l}</td>${[0,1,2,3].map(p=>`<td>${f(p)}</td>`).join('')}</tr>`;
   const head=`<tr><th></th>${N.map(x=>`<th>${x}</th>`).join('')}</tr>`;
-  h+=`<div class="card"><h2>内訳</h2><table>${head}${tr('打数',p=>R.str[p]||'-')}${tr('対パー',p=>n?sgn(R.str[p]-R.par[p]):'-')}${tr('ペア戦',p=>sgn(R.match[p]))}${tr('ニアピン',p=>sgn(R.near[p]))}${PN.map((l,k)=>tr(l+'(回)',p=>R.cnt[p][k])).join('')}${tr('罰金',p=>sgn(-R.pen[p]))}</table>
-  <div class="row"><b>罰金プール</b><b>${R.pen.reduce((a,b)=>a+b,0)}pt</b></div></div>
+  h+=`<div class="card"><h2>内訳</h2><table>${head}${tr('打数',p=>R.str[p]||'-')}${tr('対パー',p=>n?sgn(R.str[p]-R.par[p]):'-')}${tr('ペア戦',p=>sgn(R.match[p]))}${tr('ニアピン',p=>sgn(R.near[p]))}${PN.map((l,k)=>tr(l+'(回)',p=>R.cnt[p][k])).join('')}${tr('罰金',p=>sgn(-R.pen[p]))}${tr('プール分配',p=>sgn(R.back))}${tr('<b>合計</b>',p=>sgn(R.total[p]))}</table>
+  <div class="row"><b>罰金プール</b><b>${R.pool}pt</b></div><div class="sub">プールは4人に${R.back}ptずつ戻すので、4人の合計は0になります。</div></div>
   <div class="card"><h2>スコアカード</h2><table>${head}${order().map(i=>`<tr><td>${i+1}H(${PAR[i]})</td>${S.holes[i].s.map(v=>`<td>${S.holes[i].done?v:'-'}</td>`).join('')}</tr>`).join('')}</table></div>
   <button class="big" data-copy="1">結果をコピー(LINE WORKSに貼り付け)</button><div class="msg">${note}</div>`;
   return h;
@@ -172,7 +173,7 @@ function draw(){
 
 function text(){
   const R=calc();
-  return'⛳関西空港ゴルフ倶楽部 結果\n'+[0,1,2,3].sort((a,b)=>R.total[b]-R.total[a]).map(p=>`${S.names[p]}:${R.total[p]}pt(${R.str[p]}打/ペア${R.match[p]}・ニアピン${R.near[p]}・罰金${R.pen[p]})`).join('\n');
+  return'⛳関西空港ゴルフ倶楽部 結果\n'+[0,1,2,3].sort((a,b)=>R.total[b]-R.total[a]).map(p=>`${S.names[p]}:${R.total[p]}pt(${R.str[p]}打/ペア${R.match[p]}・ニアピン${R.near[p]}・罰金-${R.pen[p]}・分配+${R.back})`).join('\n');
 }
 
 document.addEventListener('click',e=>{
